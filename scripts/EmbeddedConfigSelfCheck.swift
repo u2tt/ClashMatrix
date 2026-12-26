@@ -2,6 +2,7 @@ import Foundation
 
 @main
 struct EmbeddedConfigSelfCheck {
+    @MainActor
     static func main() throws {
         let source = """
         unified-delay: true
@@ -42,6 +43,8 @@ struct EmbeddedConfigSelfCheck {
             port: 1080
         """
         try check(minimal, contains: ["unified-delay: true", "tcp-concurrent: true"])
+        try checkImportStopsEmbeddedCore()
+        checkReconnectStopsEmbeddedCore()
         let client = MihomoClient(kind: .tcp("127.0.0.1:1"), secret: "")
         let maxConnections = (Mirror(reflecting: client).children.first { $0.label == "session" }?.value as? URLSession)?
             .configuration.httpMaximumConnectionsPerHost ?? 0
@@ -49,6 +52,33 @@ struct EmbeddedConfigSelfCheck {
             fatalError("MihomoClient allows only \(maxConnections) connections per host")
         }
         print("Embedded config self-check passed")
+    }
+
+    @MainActor
+    private static func checkImportStopsEmbeddedCore() throws {
+        let model = AppModel()
+        model.usingEmbedded = true
+        model.connected = true
+        model.controllerPath = .embedded
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ClashMatrixTest-\(UUID().uuidString).yaml")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try "proxies:\n  - name: fixture\n    type: socks5\n    server: 127.0.0.1\n    port: 1080\n".write(to: url, atomically: true, encoding: .utf8)
+        model.importSubscriptionFile(at: url)
+        guard !model.usingEmbedded && model.controllerPath == .none else {
+            fatalError("Importing a subscription leaves the old embedded core selected")
+        }
+    }
+
+    @MainActor
+    private static func checkReconnectStopsEmbeddedCore() {
+        let model = AppModel()
+        model.usingEmbedded = true
+        model.connected = true
+        model.controllerPath = .embedded
+        model.connect()
+        guard !model.usingEmbedded && model.controllerPath == .none else {
+            fatalError("Reconnect leaves the embedded core selected")
+        }
     }
 
     private static func check(_ source: String, contains fragments: [String], excludes: [String] = []) throws {

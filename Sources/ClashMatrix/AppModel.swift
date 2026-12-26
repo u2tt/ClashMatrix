@@ -335,6 +335,7 @@ final class AppModel: ObservableObject {
         selectedSubID = sub.id
         manualNodes = nodes
         importedYAMLs[sub.id] = text
+        onSubscriptionSelectionChange()
         statusText = "已导入 \(sub.name)，点「开始测试」进行测试"
     }
 
@@ -371,6 +372,7 @@ final class AppModel: ObservableObject {
                 selectedSubID = sub.id
                 manualNodes = nodes
                 importedYAMLs[sub.id] = text
+                onSubscriptionSelectionChange()
                 statusText = "已导入 \(nodes.count) 个节点，点「开始测试」进行测试"
             } catch {
                 statusText = "拉取订阅失败：\(error.localizedDescription)"
@@ -393,6 +395,7 @@ final class AppModel: ObservableObject {
     }
 
     func connect() {
+        if usingEmbedded { stopEmbeddedCore() }
         makeClients()
         Task { @MainActor in
             statusText = "连接中…"
