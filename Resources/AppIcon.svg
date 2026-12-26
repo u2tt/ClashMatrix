@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#273142"/>
+      <stop offset="0.55" stop-color="#161d28"/>
+      <stop offset="1" stop-color="#0b0f16"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.28" cy="0.18" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="cellShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#shadow)">
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  </g>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#glow)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#sheen)"/>
+  <rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="4"/>
+
+  <!-- node column (left): title bar + node rows -->
+  <g fill="#aab4c3">
+    <rect x="155" y="290" width="118" height="20" rx="10" opacity="0.92"/>
+    <rect x="155" y="330" width="70" height="11" rx="5.5" opacity="0.45"/>
+
+    <rect x="155" y="406" width="104" height="20" rx="10" opacity="0.92"/>
+    <rect x="155" y="446" width="58" height="11" rx="5.5" opacity="0.45"/>
+
+    <rect x="155" y="522" width="112" height="20" rx="10" opacity="0.92"/>
+    <rect x="155" y="562" width="74" height="11" rx="5.5" opacity="0.45"/>
+
+    <rect x="155" y="638" width="98" height="20" rx="10" opacity="0.92"/>
+    <rect x="155" y="678" width="64" height="11" rx="5.5" opacity="0.45"/>
+  </g>
+
+  <!-- latency heatmap 4 x 5 -->
+  <g filter="url(#cellShadow)">
+    <!-- row 0 -->
+    <rect x="309" y="290" width="96" height="96" rx="22" fill="#30D158"/>
+    <rect x="425" y="290" width="96" height="96" rx="22" fill="#30D158"/>
+    <rect x="541" y="290" width="96" height="96" rx="22" fill="#FFD60A"/>
+    <rect x="657" y="290" width="96" height="96" rx="22" fill="#FF9F0A"/>
+    <rect x="773" y="290" width="96" height="96" rx="22" fill="#2E3948"/>
+
+    <!-- row 1 -->
+    <rect x="309" y="406" width="96" height="96" rx="22" fill="#30D158"/>
+    <rect x="425" y="406" width="96" height="96" rx="22" fill="#FFD60A"/>
+    <rect x="541" y="406" width="96" height="96" rx="22" fill="#FF9F0A"/>
+    <rect x="657" y="406" width="96" height="96" rx="22" fill="#FF453A"/>
+    <rect x="773" y="406" width="96" height="96" rx="22" fill="#2E3948"/>
+
+    <!-- row 2 -->
+    <rect x="309" y="522" width="96" height="96" rx="22" fill="#8CE04F"/>
+    <rect x="425" y="522" width="96" height="96" rx="22" fill="#30D158"/>
+    <rect x="541" y="522" width="96" height="96" rx="22" fill="#FFD60A"/>
+    <rect x="657" y="522" width="96" height="96" rx="22" fill="#FF9F0A"/>
+    <rect x="773" y="522" width="96" height="96" rx="22" fill="#FF453A"/>
+
+    <!-- row 3 -->
+    <rect x="309" y="638" width="96" height="96" rx="22" fill="#2E3948"/>
+    <rect x="425" y="638" width="96" height="96" rx="22" fill="#30D158"/>
+    <rect x="541" y="638" width="96" height="96" rx="22" fill="#30D158"/>
+    <rect x="657" y="638" width="96" height="96" rx="22" fill="#FFD60A"/>
+    <rect x="773" y="638" width="96" height="96" rx="22" fill="#FF9F0A"/>
+  </g>
+
+  <!-- soft top-edge highlight on each cell for depth -->
+  <g fill="#ffffff" opacity="0.16">
+    <rect x="325" y="300" width="64" height="10" rx="5"/>
+    <rect x="441" y="300" width="64" height="10" rx="5"/>
+    <rect x="557" y="300" width="64" height="10" rx="5"/>
+    <rect x="673" y="300" width="64" height="10" rx="5"/>
+
+    <rect x="325" y="416" width="64" height="10" rx="5"/>
+    <rect x="441" y="416" width="64" height="10" rx="5"/>
+    <rect x="557" y="416" width="64" height="10" rx="5"/>
+    <rect x="673" y="416" width="64" height="10" rx="5"/>
+
+    <rect x="325" y="532" width="64" height="10" rx="5"/>
+    <rect x="441" y="532" width="64" height="10" rx="5"/>
+    <rect x="557" y="532" width="64" height="10" rx="5"/>
+    <rect x="673" y="532" width="64" height="10" rx="5"/>
+    <rect x="789" y="532" width="64" height="10" rx="5"/>
+
+    <rect x="441" y="648" width="64" height="10" rx="5"/>
+    <rect x="557" y="648" width="64" height="10" rx="5"/>
+    <rect x="673" y="648" width="64" height="10" rx="5"/>
+    <rect x="789" y="648" width="64" height="10" rx="5"/>
+  </g>
+</svg>

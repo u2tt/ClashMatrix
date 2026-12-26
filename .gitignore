@@ -1,0 +1,15 @@
+# Build output
+.build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# Packaging output
+dist/
+
+# macOS
+.DS_Store
+
+# Local secrets / personal config
+*.local
+.env
