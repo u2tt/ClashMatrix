@@ -15,6 +15,12 @@ struct ClashMatrixApp: App {
                 .onChange(of: appearance) { _, newValue in Self.applyAppearance(newValue) }
         }
         .windowResizability(.contentMinSize)
+
+        Settings {
+            SettingsSheet()
+                .environmentObject(model)
+        }
+
         .commands {
             CommandMenu("测试") {
                 Button("开始测试") { model.startTest() }

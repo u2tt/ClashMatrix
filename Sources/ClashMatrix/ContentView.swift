@@ -96,7 +96,7 @@ struct ColumnSplitter: NSViewRepresentable {
 
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
-    @State private var showSettings = false
+    @Environment(\.openSettings) private var openSettings
     @State private var showAddTarget = false
     @State private var newTargetName = ""
     @State private var newTargetURL = ""
@@ -119,15 +119,11 @@ struct ContentView: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
-                    showSettings = true
+                    openSettings()
                 } label: {
                     Label("控制器设置", systemImage: "gearshape")
                 }
             }
-        }
-        .sheet(isPresented: $showSettings) {
-            SettingsSheet()
-                .environmentObject(model)
         }
         .sheet(isPresented: $showAddTarget) {
             addTargetSheet

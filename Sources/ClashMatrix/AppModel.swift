@@ -299,12 +299,8 @@ final class AppModel: ObservableObject {
         subscriptions = subs + imported
         if selectedSubID == nil || !subscriptions.contains(where: { $0.id == selectedSubID }) {
             // Prefer the subscription matching Verge's current profile.
-            var chosen = subscriptions.first
-            if let text = LocalClashDiscovery.fileText("profiles.yaml"),
-               let current = MiniYAML.topLevelValue(text, key: "current"),
-               let match = subscriptions.first(where: { $0.id == current }) {
-                chosen = match
-            }
+            let chosen = LocalClashDiscovery.currentProfileID()
+                .flatMap { current in subscriptions.first { $0.id == current } } ?? subscriptions.first
             selectedSubID = chosen?.id
         }
     }
@@ -338,7 +334,8 @@ final class AppModel: ObservableObject {
         subscriptions.append(sub)
         selectedSubID = sub.id
         manualNodes = nodes
-        statusText = "已导入 \(sub.name)，点「启动内置核心」进行测试"
+        importedYAMLs[sub.id] = text
+        statusText = "已导入 \(sub.name)，点「开始测试」进行测试"
     }
 
     func importSubscriptionURL(_ urlString: String) {
@@ -373,8 +370,8 @@ final class AppModel: ObservableObject {
                 subscriptions.append(sub)
                 selectedSubID = sub.id
                 manualNodes = nodes
-                lastImportedYAML = text
-                statusText = "已导入 \(nodes.count) 个节点，点「启动内置核心」进行测试"
+                importedYAMLs[sub.id] = text
+                statusText = "已导入 \(nodes.count) 个节点，点「开始测试」进行测试"
             } catch {
                 statusText = "拉取订阅失败：\(error.localizedDescription)"
             }
@@ -382,7 +379,7 @@ final class AppModel: ObservableObject {
     }
 
     private func hashValue(of url: URL) -> Int { url.absoluteString.hashValue }
-    @Published var lastImportedYAML: String?
+    private var importedYAMLs: [String: String] = [:]
 
     // MARK: - Controller connection
 
@@ -495,24 +492,21 @@ final class AppModel: ObservableObject {
 
     // MARK: - Embedded core
 
-    func startEmbeddedCore() {
+    func startEmbeddedCore(andStartTest: Bool = false) {
         Task { @MainActor in
             statusText = "正在准备内置核心…"
             do {
                 let yaml: String
                 if let sub = selectedSubscription {
                     yaml = try loadYAML(for: sub)
-                } else if let y = lastImportedYAML {
-                    yaml = y
                 } else {
                     statusText = "请先选择一个订阅"
                     return
                 }
                 let cfg = try embedded.prepareConfig(fromSourceYAML: yaml)
                 try embedded.start(withConfigAt: cfg)
-                controllerAddress = "127.0.0.1:\(embedded.port)"
-                controllerSecret = "clashmatrix-local"
-                makeClients()
+                tcpClient = MihomoClient(kind: .tcp("127.0.0.1:\(embedded.port)"), secret: "clashmatrix-local")
+                socketClient = nil
                 // Wait until controller responds.
                 var ok = false
                 for _ in 0..<20 {
@@ -529,11 +523,15 @@ final class AppModel: ObservableObject {
                     controllerPath = .embedded
                     statusText = "内置 mihomo 已启动（端口 \(embedded.port)）"
                     await refreshNodesFromController()
+                    if andStartTest { startTest() }
                 } else {
                     embedded.stop()
+                    makeClients()
                     statusText = "内置核心启动失败，请查看错误或改用 Verge 控制接口"
                 }
             } catch {
+                embedded.stop()
+                makeClients()
                 statusText = "启动内置核心失败：\(error.localizedDescription)"
             }
         }
@@ -558,7 +556,7 @@ final class AppModel: ObservableObject {
                 return try String(contentsOf: url, encoding: .utf8)
             }
         }
-        if let y = lastImportedYAML { return y }
+        if let yaml = importedYAMLs[sub.id] { return yaml }
         throw ControllerError.unreachable("找不到订阅源文件")
     }
 
@@ -572,6 +570,9 @@ final class AppModel: ObservableObject {
         clearResults()
         if usingEmbedded {
             stopEmbeddedCore()
+            if selectedSubID == LocalClashDiscovery.currentProfileID() {
+                connect()
+            }
         } else {
             // Live Verge core: keep showing the SELECTED subscription's own
             // node list. Re-syncing the core-wide list here asynchronously
@@ -586,6 +587,12 @@ final class AppModel: ObservableObject {
     }
 
     func startTest() {
+        if !usingEmbedded,
+           let selectedSubID,
+           selectedSubID != LocalClashDiscovery.currentProfileID() {
+            startEmbeddedCore(andStartTest: true)
+            return
+        }
         guard connected || usingEmbedded else {
             statusText = "尚未连接 mihomo，请先连接或启动内置核心"
             return

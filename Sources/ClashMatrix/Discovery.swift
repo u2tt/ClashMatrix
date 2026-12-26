@@ -195,6 +195,10 @@ enum LocalClashDiscovery {
         return try? String(contentsOf: url, encoding: .utf8)
     }
 
+    static func currentProfileID() -> String? {
+        fileText("profiles.yaml").flatMap { MiniYAML.topLevelValue($0, key: "current") }
+    }
+
     static func vergeConfigValue(_ key: String) -> String? {
         guard let text = fileText("clash-verge.yaml") else { return nil }
         return MiniYAML.topLevelValue(text, key: key)

@@ -12,7 +12,7 @@
 - **连接 mihomo 控制器**（自动尝试）：
   - Unix Socket：Clash Verge Rev 服务模式（`/var/run/clash-verge-service/users/<uid>/verge-mihomo.sock`）
   - TCP：`127.0.0.1:9097`（在 Verge 设置里开启 External Controller 时）
-  - 两者都不通时可点「启动内置核心测试」：使用 Clash Verge 自带的 `verge-mihomo` 与所选订阅临时拉起独立核心（随机空闲端口、仅监听 `127.0.0.1`，不接管系统代理、不写回 Verge 配置，停止或退出应用时自动清理临时目录）。
+  - 选择的订阅不是 Verge 当前配置时，点「开始测试」会自动使用内置核心；也可手动点「启动内置核心测试」。内置核心使用 Clash Verge 自带的 `verge-mihomo` 与所选订阅临时启动（随机空闲端口、仅监听 `127.0.0.1`，不接管系统代理、不写回 Verge 配置，停止或退出应用时自动清理临时目录）。
 - **二维延迟矩阵**：行 = 节点，列 = 目标网站；逐格调用 mihomo `GET /proxies/{节点名}/delay` 测延迟。
 - **站点预设**（参考 [ipure.dev/link](https://ipure.dev/link)）：默认精选 / 按国家（中国、日本、美国、全球）/ 全部 36 站；可用「+ 网站」添加自定义网站，右键列头删除。
 - **热力图着色**：绿 <100 ms、黄 <250 ms、橙 <500 ms、红更高、失败浅红；行尾显示平均延迟。
@@ -25,7 +25,7 @@
 
 ## 安装
 
-从 [Releases](../../releases/latest) 下载 `ClashMatrix-1.0.0.dmg`，打开后把 `ClashMatrix.app` 拖进「应用程序」。
+从 [Releases](../../releases/latest) 下载 `ClashMatrix-1.0.1.dmg`，打开后把 `ClashMatrix.app` 拖进「应用程序」。
 
 > 应用使用临时签名（ad-hoc），未经 Apple 公证。首次打开若提示「无法验证开发者」：
 > 右键点击应用 → 打开；或在终端执行：
@@ -72,7 +72,7 @@ open ./.build/Build/Products/Release/ClashMatrix.app
 
 - 结果是「经该节点向目标发一次 HTTP 请求」的往返延迟（mihomo delay 接口返回值），不是下载速度或带宽；不同目标命中的边缘节点不同，结果适合横向比较。
 - 每节点每站各发一次独立请求，比浏览器直连测速慢属于预期。
-- 实时连接的 Verge 核心只加载当前启用配置的节点：切换到其它订阅后界面会显示该订阅的节点，但用 Verge 核心测这些节点会失败，请改用「启动内置核心测试」。
+- 实时连接的 Verge 核心只加载当前启用配置的节点：选择其它订阅并开始测试时，应用会自动改用内置核心；切回 Verge 当前订阅后会重新连接 Verge 核心。
 - 类似 ipure 的逐节点 IP 纯净度评分（解锁 / 风控 / 原生 IP 等）尚未实现。
 - 订阅文件解析是针对 Clash YAML 子集的轻量实现（`proxies` / `proxy-groups` 段），不是完整 YAML 引擎；`proxy-providers` 类远程节点集需要核心在线时同步，离线导入的文件取不到其中节点。
 - 测试会在短时间内向目标网站发出较多请求，请合理设置并发与超时。

@@ -25,6 +25,7 @@ final class MihomoClient {
         self.kind = kind
         self.secret = secret
         let cfg = URLSessionConfiguration.ephemeral
+        cfg.httpMaximumConnectionsPerHost = 128
         cfg.timeoutIntervalForRequest = 15
         cfg.timeoutIntervalForResource = 20
         self.session = URLSession(configuration: cfg)
@@ -300,12 +301,8 @@ final class EmbeddedMihomoManager {
         }
     }
 
-    /// Builds a runnable config from a Clash subscription YAML.
-    /// Keeps `proxies` / `proxy-groups` verbatim, forces a local controller +
-    /// mixed port, and uses a minimal MATCH rule. Original rules sections are
-    /// dropped on purpose: they commonly reference `rule-providers` (remote
-    /// files) and quoted items that break naive re-serialization, and delay
-    /// tests address proxies directly by name so routing does not matter.
+    /// Keeps proxy definitions and latency-relevant DNS/sniffer settings while
+    /// replacing local listeners, credentials, and routing rules.
     func prepareConfig(fromSourceYAML yaml: String) throws -> URL {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ClashMatrix-\(UUID().uuidString)")
@@ -314,6 +311,9 @@ final class EmbeddedMihomoManager {
 
         var proxiesBlock = ""
         var groupsBlock = ""
+        var settingsBlock = ""
+        var hasUnifiedDelay = false
+        var hasTCPConcurrent = false
         var mode = "Rule"
 
         var section: String? = nil
@@ -326,12 +326,17 @@ final class EmbeddedMihomoManager {
                 if key == "mode" {
                     let v = MiniYAML.topLevelValue(yaml, key: "mode") ?? ""
                     if !v.isEmpty { mode = v }
+                } else if ["unified-delay", "tcp-concurrent", "ipv6", "dns", "sniffer"].contains(key) {
+                    settingsBlock += rawLine + "\n"
+                    if key == "unified-delay" { hasUnifiedDelay = true }
+                    if key == "tcp-concurrent" { hasTCPConcurrent = true }
                 }
                 continue
             }
             switch section {
             case "proxies": proxiesBlock += rawLine + "\n"
             case "proxy-groups": groupsBlock += rawLine + "\n"
+            case "dns", "sniffer": settingsBlock += rawLine + "\n"
             default: break
             }
         }
@@ -350,6 +355,9 @@ final class EmbeddedMihomoManager {
         out += "log-level: warning\n"
         out += "external-controller: 127.0.0.1:\(port)\n"
         out += "secret: clashmatrix-local\n"
+        out += settingsBlock
+        if !hasUnifiedDelay { out += "unified-delay: true\n" }
+        if !hasTCPConcurrent { out += "tcp-concurrent: true\n" }
         out += "proxies:\n" + proxiesBlock
         if !groupsBlock.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             out += "proxy-groups:\n" + groupsBlock
