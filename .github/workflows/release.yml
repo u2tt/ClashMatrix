@@ -1,0 +1,74 @@
+name: macOS Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify tag matches app version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Sources/ClashMatrix/Info.plist)
+          if [[ "$RELEASE_TAG" != "v$version" ]]; then
+            echo "::error::Tag $RELEASE_TAG does not match app version $version"
+            exit 1
+          fi
+
+      - name: Verify tag points to an approved main commit
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::Release tag must point to a commit in main"
+            exit 1
+          fi
+
+      - name: Run embedded config self-check
+        run: |
+          swiftc -parse-as-library \
+            Sources/ClashMatrix/Models.swift \
+            Sources/ClashMatrix/Discovery.swift \
+            Sources/ClashMatrix/MihomoClient.swift \
+            Sources/ClashMatrix/AppModel.swift \
+            scripts/EmbeddedConfigSelfCheck.swift \
+            -o "$RUNNER_TEMP/EmbeddedConfigSelfCheck"
+          "$RUNNER_TEMP/EmbeddedConfigSelfCheck"
+
+      - name: Build and package
+        run: ./scripts/package.sh
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Sources/ClashMatrix/Info.plist)
+          assets=(
+            "dist/ClashMatrix-$version.dmg"
+            "dist/ClashMatrix-$version-macOS-universal.zip"
+            dist/SHA256SUMS.txt
+          )
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${assets[@]}" \
+              --verify-tag \
+              --title "ClashMatrix $version" \
+              --generate-notes
+          fi
